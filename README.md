@@ -64,4 +64,6 @@ Jera hosts the verified OAuth flow. Pindrop uses the signed-in account’s DID a
 
 ## Verification
 
-The local demo was exercised on a real Snapback store with three isolated Chromium sessions. The Jera-configured web bundle compiled. In a disposable instance of the combined Jera backend, two enrolled test accounts shared a location, an outsider’s reads and writes were refused, and a member could not enroll another account. The iOS simulator build, real ATProto login from Pindrop, and the live Expo session walkthrough still need verification before a customer presentation.
+Two hosted Expo iPhones running Pindrop in Safari and a third client in a local browser shared one demo room. Changing one iPhone’s GPS with `eas simulator:control location.set` moved its dot on the other iPhone’s screen. The rehearsal used local demo identities. The native iOS build and real ATProto sign-in still need end-to-end verification.
+
+The local walkthrough also passed with three isolated Chromium sessions. The Jera-configured web bundle compiled. In a disposable instance of the combined Jera backend, two enrolled test accounts shared a location, an outsider’s reads and writes were refused, and a member could not enroll another account.
