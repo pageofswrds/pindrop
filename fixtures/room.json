@@ -1,0 +1,26 @@
+[
+  {
+    "table": "pindropMembers",
+    "row": {
+      "id": "alice",
+      "account": "dev:alice",
+      "label": "Alice"
+    }
+  },
+  {
+    "table": "pindropMembers",
+    "row": {
+      "id": "bob",
+      "account": "dev:bob",
+      "label": "Bob"
+    }
+  },
+  {
+    "table": "pindropMembers",
+    "row": {
+      "id": "casey",
+      "account": "dev:casey",
+      "label": "Casey"
+    }
+  }
+]

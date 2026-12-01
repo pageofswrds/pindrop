@@ -17,8 +17,16 @@ function operationAvailable(release: ReleaseSnapshot, name: string, kind: string
 }
 
 export type Rows = {
-  positions: {
+  pindropMembers: {
+    account: string;
     id: string;
+    label: string;
+    /** True on this device's own unconfirmed change (the card). */
+    pending?: boolean;
+  };
+  pindropPositions: {
+    id: string;
+    label: string;
     /** int -90000000..90000000 */
     latitudeE6: number;
     /** int -180000000..180000000 */
@@ -31,13 +39,20 @@ export type Rows = {
 };
 
 export type Ops = {
-  /** Arguments: Record<string, never>. Result: { id: string; latitudeE6: number; longitudeE6: number; origin: "device" | "preview"; pending?: boolean; retained?: boolean }[]. runs: server. Horizon sites: none. Require codes: none. Read.cut: meter | words | null, beside complete. Unwrap with isReady(read) && read.data, or matchRead(read, handlers) from snapback4/contract (also snapback4/react). React: useQuery (usePage needs c: cursor ?). */
-  activeDevices: Query<Record<string, never>, { id: string; latitudeE6: number; longitudeE6: number; origin: "device" | "preview"; pending?: boolean; retained?: boolean }[]> & { available(release: ReleaseSnapshot): boolean };
-  /** Arguments: { latitudeE6: number; longitudeE6: number; origin: "device" | "preview" }. Result: null. runs: server. Horizon sites: none. Require codes: none. Bounds: latitudeE6: int -90000000..90000000; longitudeE6: int -180000000..180000000. */
-  reportPosition: Ephemeral<{ latitudeE6: number; longitudeE6: number; origin: "device" | "preview" }, null> & { available(release: ReleaseSnapshot): boolean };
+  pindrop: {
+    /** Arguments: { account: string; label: string }. Result: Rows["pindropMembers"]. predicts: never. Horizon sites: none. Require codes: FORBIDDEN. Timing: no predicted row; query results change after server settlement and delivery. Call client.mutate(op, args, { id }) to retry an intent with its original write id; replay returns a receipt without historical results. */
+    pindropEnroll: Mutation<{ account: string; label: string }, Rows["pindropMembers"]> & { available(release: ReleaseSnapshot): boolean };
+    /** Arguments: Record<string, never>. Result: { label: string; latitudeE6: number; longitudeE6: number; origin: "device" | "preview"; owner: string; pending?: boolean; retained?: boolean }[]. runs: server. Horizon sites: none. Require codes: NOT_IN_ROOM. Read.cut: meter | words | null, beside complete. Unwrap with isReady(read) && read.data, or matchRead(read, handlers) from snapback4/contract (also snapback4/react). React: useQuery (usePage needs c: cursor ?). */
+    pindropDevices: Query<Record<string, never>, { label: string; latitudeE6: number; longitudeE6: number; origin: "device" | "preview"; owner: string; pending?: boolean; retained?: boolean }[]> & { available(release: ReleaseSnapshot): boolean };
+    /** Arguments: { latitudeE6: number; longitudeE6: number; origin: "device" | "preview" }. Result: null. runs: server. Horizon sites: none. Require codes: NOT_IN_ROOM. Bounds: latitudeE6: int -90000000..90000000; longitudeE6: int -180000000..180000000. */
+    pindropReport: Ephemeral<{ latitudeE6: number; longitudeE6: number; origin: "device" | "preview" }, null> & { available(release: ReleaseSnapshot): boolean };
+  };
 };
 
 export const api: Ops = {
-  activeDevices: { kind: "query", name: "activeDevices", runs: "server", ephemeralReads: ["positions"], available: (release) => operationAvailable(release, "activeDevices", "query", JSON.parse("{}")) },
-  reportPosition: { kind: "mutation", name: "reportPosition", runs: "server", predicts: "never", ephemeral: true, renews: true, renewMs: 3000, available: (release) => operationAvailable(release, "reportPosition", "mutation", JSON.parse("{\"latitudeE6\":{\"IntRange\":{\"min\":-90000000,\"max\":90000000}},\"longitudeE6\":{\"IntRange\":{\"min\":-180000000,\"max\":180000000}},\"origin\":{\"Enum\":{\"variants\":[\"device\",\"preview\"]}}}")) },
+  pindrop: {
+    pindropEnroll: { kind: "mutation", name: "pindrop.pindropEnroll", predicts: "never", available: (release) => operationAvailable(release, "pindrop.pindropEnroll", "mutation", JSON.parse("{\"account\":\"Principal\",\"label\":{\"Text\":{\"max\":128,\"min\":1}}}")) },
+    pindropDevices: { kind: "query", name: "pindrop.pindropDevices", runs: "server", ephemeralReads: ["pindropPositions"], available: (release) => operationAvailable(release, "pindrop.pindropDevices", "query", JSON.parse("{}")) },
+    pindropReport: { kind: "mutation", name: "pindrop.pindropReport", runs: "server", predicts: "never", ephemeral: true, renewMs: 5000, available: (release) => operationAvailable(release, "pindrop.pindropReport", "mutation", JSON.parse("{\"latitudeE6\":{\"IntRange\":{\"min\":-90000000,\"max\":90000000}},\"longitudeE6\":{\"IntRange\":{\"min\":-180000000,\"max\":180000000}},\"origin\":{\"Enum\":{\"variants\":[\"device\",\"preview\"]}}}")) },
+  },
 };

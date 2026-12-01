@@ -1,24 +1,129 @@
-// Pindrop: the view. app.ts answers what it asks for. Colours, fonts,
-// sizes and the safe area are left unsaid, so each platform supplies its own:
-// the header is the navigation bar, its heading the title, its button a bar item.
-shape Greeting
-  text: string
+use MapMarker from "@exact/maps"
+use getCurrentPosition, GeolocationPosition from "@exact/geolocation"
 
-routes nav
-  home "/"
+shape Session
+  actor: string
+  localDemo: bool
+shape Outcome
+  actor: string
+  message: string
+shape Dot
+  id: string
+  title: string
+  lat: number
+  lon: number
+shape Room
+  dots: Dot[]
+  message: string
 
-component PindropDemo
-  resource greeting = greeting("Pindrop") as shape Greeting
-  state liked = false
-  action like
-    liked = not liked
+component Pindrop
+  state revision = 0
+  state handle = ""
+  state choice = 0
+  state gps = false
+  state lat = 37.7955
+  state lon = -122.3937
+  state locatedOnce = false
+  state accountRevision = 0
+  resource session = sessionInfo(accountRevision) as shape Session
+  resource room = roomView(session.actor, revision) as shape Room
+  mutation entry as shape Outcome refreshes session then entered
+  mutation report as shape Outcome
+  mutation fix as shape GeolocationPosition then received
+  derive markers = room.dots.map(d => MapMarker(id=d.id, latitude=d.lat, longitude=d.lon, title=some(d.title)))
+  derive status = match report { case some(r) => r.message, case none => "" }
+  derive signError = match entry { case some(r) => r.message, case none => "" }
+  derive gpsError = match failure(fix) { case some(e) => e.code, case none => "" }
+  action editHandle(value: string)
+    handle = value
+  action join(name: string)
+    send entry = joinRoom(name)
+  action entered
+    accountRevision = accountRevision + 1
+    match entry
+      case some(result)
+        if result.actor != "" and result.message == ""
+          if session.localDemo
+            place(result.actor, result.actor == "alice" ? 1 : result.actor == "bob" ? 2 : 3)
+          else
+            useGps()
+      case none
+        gps = false
+  action leave
+    gps = false
+    locatedOnce = false
+    choice = 0
+    send entry = leaveRoom()
+  action updatePin
+    if session.actor != "" and not pending(report) and (locatedOnce or choice > 0)
+      send report = publishDot(session.actor, lat, lon, gps)
+  action move
+    place(session.actor, choice % 3 + 1)
+  action place(actor: string, next: number)
+    let latitude = next == 1 ? 37.7955 : next == 2 ? 37.8024 : 37.788
+    let longitude = next == 1 ? -122.3937 : next == 2 ? -122.4058 : -122.4075
+    gps = false
+    locatedOnce = false
+    choice = next
+    lat = latitude
+    lon = longitude
+    send report = publishDot(actor, latitude, longitude, false)
+  action useGps
+    gps = true
+    choice = 0
+    locatedOnce = false
+    send fix = getCurrentPosition(enableHighAccuracy=true, maximumAge=0, timeout=7000)
+  action received
+    if gps
+      match fix
+        case some(p)
+          lat = p.coords.latitude
+          lon = p.coords.longitude
+          locatedOnce = true
+          send report = publishDot(session.actor, p.coords.latitude, p.coords.longitude, true)
+        case none
+          locatedOnce = false
+  action tick
+    revision = revision + 1
+    if gps and not pending(fix)
+      send fix = getCurrentPosition(enableHighAccuracy=true, maximumAge=0, timeout=7000)
+    if not gps
+      updatePin()
+  task polling when session.actor != ""
+    every(3000, tick)
   view
-    main testId="root" navigationKey=`${top(nav).id}` width="100%" height="100%"
-      for e in stack(nav) key=e.id
-        column navigationKey=`${e.id}` navigationScroll="content" position="absolute" inset=0 display="flex" flex-direction="column"
-          header display="flex" align-items="center"
-            text "Pindrop" role="heading" aria-level=1 flex=1
-            button press=like aria-label=(liked ? "Unlike" : "Like") testId="like"
-              image (liked ? "symbol:heart-fill" : "symbol:heart")
-          scroll id="content" flex=1 min-height=0 padding=16
-            text greeting.text testId="greeting"
+    main testId="pindrop" width="100%" height="100%" display="flex" flex-direction="column" background-color="-exact-background"
+      row padding=16 gap=12 align-items="center"
+        text "Pindrop" role="heading" aria-level=1 flex=1 font-size=24 font-weight=700
+        if session.actor != ""
+          text `${room.dots.length} active` testId="count" color="-exact-secondary-label"
+      exact-map testId="map" flex=1 min-height=0 width="100%" latitude=lat longitude=lon zoomLevel=13 markers=markers aria-label="Active devices on the map"
+      column padding=16 gap=10
+        if session.actor == ""
+          if session.localDemo
+            text "Join as a demo device" font-weight=600
+            row gap=10
+              for name in ["Alice", "Bob", "Casey"] key=name
+                button press=join(name) disabled=pending(entry) testId=name
+                  text name
+          else
+            input value=handle input=editHandle placeholder="Your ATProto handle" aria-label="ATProto handle"
+            button press=join(handle) disabled=(pending(entry) or handle == "")
+              text "Sign in with ATProto"
+          if signError != ""
+            text signError role="alert"
+        else
+          text session.actor testId="identity" font="-exact-footnote"
+          row gap=10 flex-wrap="wrap"
+            button press=move disabled=pending(report) testId="move"
+              text "Move me"
+            button press=useGps disabled=pending(fix) testId="gps"
+              text "Use device location"
+            button press=leave testId="leave"
+              text "Leave"
+          if choice > 0
+            text (choice == 1 ? "Preview · Ferry Building" : choice == 2 ? "Preview · Coit Tower" : "Preview · Union Square")
+          if gps
+            text (gpsError != "" ? gpsError : locatedOnce ? "Using device GPS" : "Waiting for device GPS")
+          if room.message != "" or status != ""
+            text (room.message != "" ? room.message : status) role="alert"

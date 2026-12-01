@@ -8,6 +8,8 @@
     "check:backend": "snapback4 check"
   },
   "dependencies": {
-    "snapback4": "0.4.33"
+    "snapback4": "0.4.33",
+    "@exact/maps": "file:.exact/checkout/packages/maps",
+    "@exact/geolocation": "file:.exact/checkout/packages/geolocation"
   }
 }

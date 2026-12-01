@@ -1,57 +1,131 @@
 {
-  "activeDevices": {
+  "pindrop.pindropDevices": {
     "ephemeralReads": [
-      "positions"
+      "pindropPositions"
     ],
     "runs": "server",
     "sites": [
       {
-        "site": "schema.q:19:10 (positions first 24 by .id)",
-        "table": "positions",
+        "site": "pindrop.q:33:18 (pindropMembers[account = viewer])",
+        "table": "pindropMembers",
+        "index": "$intent:byAccount:7b3010996c33be30",
+        "kind": "point",
+        "class": "server",
+        "reason": "point pindropMembers by $intent:byAccount:7b3010996c33be30: online only; selected $intent:byAccount:7b3010996c33be30 (account = viewer); result: exists; named equality columns",
+        "rewrite": "sync pindropMembers to its read-rule audience, or read a compact synced projection"
+      },
+      {
+        "site": "pindrop.q:34:10 (pindropPositions first 24 by .id)",
+        "table": "pindropPositions",
         "index": "byId",
         "kind": "scan",
         "class": "server",
-        "reason": "scan positions by byId: online only; selected byId (); result: page; explicit by",
-        "rewrite": "sync positions to its read-rule audience, or read a compact synced projection"
+        "reason": "scan pindropPositions by byId: online only; selected byId (); result: page; explicit by",
+        "rewrite": "sync pindropPositions to its read-rule audience, or read a compact synced projection"
       }
     ],
-    "requires": []
+    "requires": [
+      "NOT_IN_ROOM"
+    ]
   },
-  "reportPosition": {
+  "pindrop.pindropEnroll": {
+    "predicts": "never",
+    "sites": [
+      {
+        "site": "pindrop.q:30:3",
+        "table": "pindropMembers",
+        "index": "$intent:byAccount:7b3010996c33be30",
+        "kind": "write target",
+        "class": "server",
+        "reason": "write target pindropMembers by $intent:byAccount:7b3010996c33be30: online only",
+        "rewrite": "sync pindropMembers to its read-rule audience, or read a compact synced projection"
+      },
+      {
+        "site": "pindrop.q:30:3",
+        "table": "pindropMembers",
+        "index": "$intent:byAccount:7b3010996c33be30",
+        "kind": "upsert insert blocked",
+        "class": "server",
+        "reason": "pindropMembers is online only; held updates — unique account: unchanged by this patch; no new coverage needed",
+        "rewrite": ""
+      },
+      {
+        "site": "pindrop.q:30:3 (upsert pindropMembers)",
+        "table": "pindropMembers",
+        "index": "byId",
+        "kind": "write",
+        "class": "server",
+        "reason": "write pindropMembers by byId: online only",
+        "rewrite": "sync pindropMembers to its read-rule audience, or read a compact synced projection"
+      }
+    ],
+    "requires": [
+      "FORBIDDEN"
+    ]
+  },
+  "pindrop.pindropReport": {
     "ephemeral": true,
-    "renews": true,
-    "renewMs": 3000,
+    "renewMs": 5000,
     "runs": "server",
     "predicts": "never",
     "sites": [
       {
-        "site": "schema.q:22:3",
-        "table": "positions",
+        "site": "pindrop.q:37:12 (pindropMembers[account = viewer])",
+        "table": "pindropMembers",
+        "index": "$intent:byAccount:7b3010996c33be30",
+        "kind": "point",
+        "class": "server",
+        "reason": "point pindropMembers by $intent:byAccount:7b3010996c33be30: online only; selected $intent:byAccount:7b3010996c33be30 (account = viewer); result: row or null; named equality columns",
+        "rewrite": "sync pindropMembers to its read-rule audience, or read a compact synced projection"
+      },
+      {
+        "site": "pindrop.q:38:3",
+        "table": "pindropPositions",
         "index": "$intent:byOwner:fe249d81f7bb3a36",
         "kind": "write target",
         "class": "server",
-        "reason": "write target positions by $intent:byOwner:fe249d81f7bb3a36: online only",
-        "rewrite": "sync positions to its read-rule audience, or read a compact synced projection"
+        "reason": "write target pindropPositions by $intent:byOwner:fe249d81f7bb3a36: online only",
+        "rewrite": "sync pindropPositions to its read-rule audience, or read a compact synced projection"
       },
       {
-        "site": "schema.q:22:3",
-        "table": "positions",
+        "site": "pindrop.q:38:3",
+        "table": "pindropPositions",
         "index": "$intent:byOwner:fe249d81f7bb3a36",
         "kind": "upsert insert blocked",
         "class": "server",
-        "reason": "positions is online only; held updates — unique owner: unchanged by this patch; no new coverage needed; cap 24 by (whole table): unchanged by this patch; no new coverage needed",
+        "reason": "pindropPositions is online only; held updates — unique owner: unchanged by this patch; no new coverage needed; cap 24 by (whole table): unchanged by this patch; no new coverage needed",
         "rewrite": ""
       },
       {
-        "site": "schema.q:22:3 (upsert positions)",
-        "table": "positions",
+        "site": "pindrop.q:38:3 (upsert pindropPositions)",
+        "table": "pindropPositions",
         "index": "byId",
         "kind": "write",
         "class": "server",
-        "reason": "write positions by byId: online only",
-        "rewrite": "sync positions to its read-rule audience, or read a compact synced projection"
+        "reason": "write pindropPositions by byId: online only",
+        "rewrite": "sync pindropPositions to its read-rule audience, or read a compact synced projection"
+      },
+      {
+        "site": "pindrop.q:24:3 (pindropPositions update rule: pindropMembers by $intent:byAccount:7b3010996c33be30)",
+        "table": "pindropMembers",
+        "index": "$intent:byAccount:7b3010996c33be30",
+        "kind": "rule",
+        "class": "server",
+        "reason": "rule pindropMembers by $intent:byAccount:7b3010996c33be30: online only",
+        "rewrite": "sync pindropMembers to its read-rule audience, or read a compact synced projection"
+      },
+      {
+        "site": "pindrop.q:23:3 (pindropPositions insert rule: pindropMembers by $intent:byAccount:7b3010996c33be30)",
+        "table": "pindropMembers",
+        "index": "$intent:byAccount:7b3010996c33be30",
+        "kind": "rule",
+        "class": "server",
+        "reason": "rule pindropMembers by $intent:byAccount:7b3010996c33be30: online only",
+        "rewrite": "sync pindropMembers to its read-rule audience, or read a compact synced projection"
       }
     ],
-    "requires": []
+    "requires": [
+      "NOT_IN_ROOM"
+    ]
   }
 }

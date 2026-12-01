@@ -1,7 +1,4 @@
-test "the greeting loads"
-  expect tree has "root"
-  expect text "greeting" == "Hello from Pindrop."
-
-test "the header's button likes it"
-  tap "like"
-  expect state liked == true
+test "a new device can choose a local identity"
+  expect tree has "map"
+  expect tree has "Alice"
+  expect tree has "Bob"
