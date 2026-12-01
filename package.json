@@ -1,0 +1,13 @@
+{
+  "name": "pindrop-demo",
+  "private": true,
+  "scripts": {
+    "build": "bun exact.mjs web-build --out dist",
+    "start": "bun exact.mjs serve dist",
+    "backend": "snapback4 dev --memory --port 4418",
+    "check:backend": "snapback4 check"
+  },
+  "dependencies": {
+    "snapback4": "0.4.33"
+  }
+}

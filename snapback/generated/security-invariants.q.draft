@@ -1,0 +1,9 @@
+-- DRAFT: NOT ACCEPTED. Generated from access rules, not the app specification.
+-- Confirm or correct each policy against the spec, then copy chosen declarations
+-- into an authored snapback/*.q file. This .q.draft file is never compiled.
+-- Check current roles, grant revocation, count/existence privacy, deadlines and
+-- required evidence separately. A copied wrong rule cannot catch itself.
+-- snapback4 guide security
+
+-- Candidate from positions read rule; AUTHOR MUST CONFIRM.
+invariant positions.read only allow

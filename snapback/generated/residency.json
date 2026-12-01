@@ -1,0 +1,57 @@
+{
+  "activeDevices": {
+    "ephemeralReads": [
+      "positions"
+    ],
+    "runs": "server",
+    "sites": [
+      {
+        "site": "schema.q:19:10 (positions first 24 by .id)",
+        "table": "positions",
+        "index": "byId",
+        "kind": "scan",
+        "class": "server",
+        "reason": "scan positions by byId: online only; selected byId (); result: page; explicit by",
+        "rewrite": "sync positions to its read-rule audience, or read a compact synced projection"
+      }
+    ],
+    "requires": []
+  },
+  "reportPosition": {
+    "ephemeral": true,
+    "renews": true,
+    "renewMs": 3000,
+    "runs": "server",
+    "predicts": "never",
+    "sites": [
+      {
+        "site": "schema.q:22:3",
+        "table": "positions",
+        "index": "$intent:byOwner:fe249d81f7bb3a36",
+        "kind": "write target",
+        "class": "server",
+        "reason": "write target positions by $intent:byOwner:fe249d81f7bb3a36: online only",
+        "rewrite": "sync positions to its read-rule audience, or read a compact synced projection"
+      },
+      {
+        "site": "schema.q:22:3",
+        "table": "positions",
+        "index": "$intent:byOwner:fe249d81f7bb3a36",
+        "kind": "upsert insert blocked",
+        "class": "server",
+        "reason": "positions is online only; held updates — unique owner: unchanged by this patch; no new coverage needed; cap 24 by (whole table): unchanged by this patch; no new coverage needed",
+        "rewrite": ""
+      },
+      {
+        "site": "schema.q:22:3 (upsert positions)",
+        "table": "positions",
+        "index": "byId",
+        "kind": "write",
+        "class": "server",
+        "reason": "write positions by byId: online only",
+        "rewrite": "sync positions to its read-rule audience, or read a compact synced projection"
+      }
+    ],
+    "requires": []
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Pindrop",
+  "short_name": "Pindrop",
+  "id": "dev.pindrop.demo",
+  "start_url": "/",
+  "display": "standalone",
+  "app": {
+    "id": "dev.pindrop.demo",
+    "name": "Pindrop"
+  },
+  "host": {
+    "web": {}
+  },
+  "deploy": {
+    "store": {
+      "web": "0"
+    }
+  }
+}
