@@ -36,6 +36,17 @@ async function expectMapCentre(page, latitude, longitude, zoom) {
       && Math.abs(image.y + (y % 1) * image.height - (bounds.y + bounds.height / 2)) < 2;
   }, 'Map did not centre on the requested coordinates');
 }
+async function checkTabBar(page) {
+  const bar = await page.getByRole('tablist').boundingBox();
+  const items = await page.getByRole('tab').evaluateAll(tabs => tabs.map(tab => {
+    const {top, bottom, height} = tab.getBoundingClientRect();
+    return {top, bottom, height, fill:getComputedStyle(tab).backgroundColor};
+  }));
+  assert.equal(items.length, 2);
+  assert.ok(items.every(tab => tab.top >= bar.y && tab.bottom <= bar.y + bar.height && tab.height >= 44),
+    'Both tab targets must fit inside the glass bar');
+  assert.notEqual(items[0].fill, items[1].fill, 'The selected tab needs a visible fill');
+}
 async function join(name, location, record = false) {
   const context = await browser.newContext({viewport:{width:412,height:750},permissions:['geolocation'],
     ...(record && process.env.RECORD_DIR ? {recordVideo:{dir:process.env.RECORD_DIR,size:{width:412,height:750}}} : {})});
@@ -43,8 +54,10 @@ async function join(name, location, record = false) {
   const page = await context.newPage();
   await page.goto(url);
   await expectMapCentre(page, 47.6062, -122.3321, 11);
+  await checkTabBar(page);
   await page.getByRole('tab', {name:'Settings'}).click();
   await page.getByRole('textbox', {name:'ATProto handle'}).fill(name);
+  await checkTabBar(page);
   await page.getByRole('button', {name:'Sign in',exact:true}).click();
   await page.getByTestId('identity').filter({hasText:'@'+name}).waitFor();
   assert.ok(!(await positions()).some(p => p.label === '@'+name), 'Sign-in must not publish a location');

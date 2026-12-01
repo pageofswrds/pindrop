@@ -139,7 +139,7 @@ component Pindrop
                           text "Visible to enrolled Pindrop accounts. Your dot expires about 20 seconds after broadcasting stops." font-size="0.8125rem" color="-exact-secondary-label"
                           if status != "" or room.message != ""
                             text (status != "" ? status : room.message) role="alert"
-      row role="tablist" testId="tabs"
+      row role="tablist" id="pindrop-tabs" testId="tabs"
         for t in nav.tabs key=t.name
           button role="tab" aria-controls=`panel-${t.name}` aria-selected=(nav.tab == t.name) press=selectTab(t.name) testId=`tab-${t.name}`
             image (t.name == "map" ? "symbol:location" : "symbol:settings")
