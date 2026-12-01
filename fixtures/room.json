@@ -2,25 +2,25 @@
   {
     "table": "pindropMembers",
     "row": {
-      "id": "alice",
-      "account": "dev:alice",
-      "label": "Alice"
+      "id": "tycho",
+      "account": "dev:tycho",
+      "label": "@tycho.jera.ink"
     }
   },
   {
     "table": "pindropMembers",
     "row": {
-      "id": "bob",
-      "account": "dev:bob",
-      "label": "Bob"
+      "id": "kepler",
+      "account": "dev:kepler",
+      "label": "@kepler.jera.ink"
     }
   },
   {
     "table": "pindropMembers",
     "row": {
-      "id": "casey",
-      "account": "dev:casey",
-      "label": "Casey"
+      "id": "ariadne",
+      "account": "dev:ariadne",
+      "label": "@ariadne.jera.ink"
     }
   }
 ]

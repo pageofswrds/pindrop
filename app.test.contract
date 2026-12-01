@@ -1,4 +1,5 @@
-test "a new device can choose a local identity"
+test "map opens first and account controls live in settings"
   expect tree has "map"
-  expect tree has "Alice"
-  expect tree has "Bob"
+  expect tree has "tab-settings"
+  tap "tab-settings"
+  expect tree has "signin"

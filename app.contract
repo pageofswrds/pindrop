@@ -1,8 +1,15 @@
 use MapMarker from "@exact/maps"
 use getCurrentPosition, GeolocationPosition from "@exact/geolocation"
 
+routes nav
+  tab map "/"
+  tab settings "/settings"
+
+shape Platform
+  platform: string
 shape Session
   actor: string
+  label: string
   localDemo: bool
 shape Outcome
   actor: string
@@ -14,6 +21,7 @@ shape Dot
   lon: number
 shape Room
   dots: Dot[]
+  payload: string
   message: string
 
 component Pindrop
@@ -25,6 +33,7 @@ component Pindrop
   state lon = -122.3937
   state locatedOnce = false
   state accountRevision = 0
+  resource page = exactPage() as shape Platform
   resource session = sessionInfo(accountRevision) as shape Session
   resource room = roomView(session.actor, revision) as shape Room
   mutation entry as shape Outcome refreshes session then entered
@@ -34,6 +43,10 @@ component Pindrop
   derive status = match report { case some(r) => r.message, case none => "" }
   derive signError = match entry { case some(r) => r.message, case none => "" }
   derive gpsError = match failure(fix) { case some(e) => e.code, case none => "" }
+  action selectTab(name: string)
+    nav = select(nav, name)
+  action follow(url: string)
+    nav = go(nav, url)
   action editHandle(value: string)
     handle = value
   action join(name: string)
@@ -44,11 +57,14 @@ component Pindrop
       case some(result)
         if result.actor != "" and result.message == ""
           if session.localDemo
-            place(result.actor, result.actor == "alice" ? 1 : result.actor == "bob" ? 2 : 3)
-          else
-            useGps()
+            place(result.actor, result.actor == "tycho" ? 1 : result.actor == "kepler" ? 2 : 3)
+            selectTab("map")
       case none
         gps = false
+  action pause
+    gps = false
+    locatedOnce = false
+    choice = 0
   action leave
     gps = false
     locatedOnce = false
@@ -92,38 +108,65 @@ component Pindrop
   task polling when session.actor != ""
     every(3000, tick)
   view
-    main testId="pindrop" width="100%" height="100%" display="flex" flex-direction="column" background-color="-exact-background"
-      row padding=16 gap=12 align-items="center"
-        text "Pindrop" role="heading" aria-level=1 flex=1 font-size=24 font-weight=700
-        if session.actor != ""
-          text `${room.dots.length} active` testId="count" color="-exact-secondary-label"
-      exact-map testId="map" flex=1 min-height=0 width="100%" latitude=lat longitude=lon zoomLevel=13 markers=markers aria-label="Active devices on the map"
-      column padding=16 gap=10
-        if session.actor == ""
-          if session.localDemo
-            text "Join as a demo device" font-weight=600
-            row gap=10
-              for name in ["Alice", "Bob", "Casey"] key=name
-                button press=join(name) disabled=pending(entry) testId=name
-                  text name
-          else
-            input value=handle input=editHandle placeholder="Your ATProto handle" aria-label="ATProto handle"
-            button press=join(handle) disabled=(pending(entry) or handle == "")
-              text "Sign in with ATProto"
-          if signError != ""
-            text signError role="alert"
-        else
-          text session.actor testId="identity" font="-exact-footnote"
-          row gap=10 flex-wrap="wrap"
-            button press=move disabled=pending(report) testId="move"
-              text "Move me"
-            button press=useGps disabled=pending(fix) testId="gps"
-              text "Use device location"
-            button press=leave testId="leave"
-              text "Leave"
-          if choice > 0
-            text (choice == 1 ? "Preview · Ferry Building" : choice == 2 ? "Preview · Coit Tower" : "Preview · Union Square")
-          if gps
-            text (gpsError != "" ? gpsError : locatedOnce ? "Using device GPS" : "Waiting for device GPS")
-          if room.message != "" or status != ""
-            text (room.message != "" ? room.message : status) role="alert"
+    main testId="pindrop" hatch="pindrop-style" navigationKey=`${top(nav).id}` navigate=follow viewport-fit="cover" width="100%" height="100%" position="relative" background-color="-exact-background"
+      column position="absolute" inset=0
+        for t in nav.tabs key=t.name
+          column role="tabpanel" id=`panel-${t.name}` position="absolute" inset=0
+            for e in t.stack key=e.id
+              column navigationKey=`${e.id}` position="absolute" inset=0
+                if e.name == "map"
+                  if page.platform == "ios"
+                    pindrop-map flex=1 width="100%" latitude=lat longitude=lon points=room.payload aria-label="Current locations"
+                  else
+                    exact-map testId="map" flex=1 min-height=0 width="100%" latitude=lat longitude=lon zoomLevel=13 markers=markers aria-label="Current locations"
+                  column position="absolute" top="calc(16px + var(--exact-safe-area-inset-top))" left=16 align-items="flex-start"
+                    row id="map-heading" gap=10 align-items="center" padding=12 border-radius=18 background-color="-exact-background"
+                      text "Pindrop" role="heading" aria-level=1 font-size="1.25rem" font-weight=700
+                      if session.actor != ""
+                        text `${room.dots.length} live` testId="count" font-size="0.8125rem" color="-exact-secondary-label"
+                    if session.actor == ""
+                      button press=selectTab("settings") appearance="none" id="map-signin" min-height=44 padding=10 border-radius=12 background-color="-exact-background" color="-exact-label"
+                        text "Sign in to see locations" color="-exact-label"
+                    if session.actor != "" and room.dots.length == 0 and room.message == ""
+                      text "No active broadcasts" id="empty-map" font-size="0.8125rem"
+                    if room.message != ""
+                      text room.message role="alert" background-color="-exact-background"
+                else
+                  scroll flex=1 min-height=0
+                    column id="settings-sheet" padding=24 gap=24 max-width="32.5rem" width="100%" box-sizing="border-box" align-self="center" padding-top="calc(40px + var(--exact-safe-area-inset-top))" padding-bottom=116
+                      text "Settings" role="heading" aria-level=1 font-size="1.625rem" font-weight=700
+                      column gap=10
+                        text "Account" role="heading" aria-level=2 font-size="1.0625rem" font-weight=600
+                        if session.actor == ""
+                          input value=handle input=editHandle placeholder="tycho.jera.ink" aria-label="ATProto handle"
+                          button press=join(handle) disabled=(pending(entry) or handle == "") testId="signin"
+                            text (pending(entry) ? "Signing in…" : "Sign in")
+                          if session.localDemo
+                            text "Local preview accounts: tycho, kepler, ariadne." font-size="0.8125rem" color="-exact-secondary-label"
+                        else
+                          text session.label testId="identity" font-size="1.0rem"
+                          button press=leave buttonStyle="plain"
+                            text "Sign out"
+                        if signError != ""
+                          text signError role="alert"
+                      if session.actor != ""
+                        column gap=12
+                          text "Location broadcast" role="heading" aria-level=2 font-size="1.0625rem" font-weight=600
+                          text (gps ? (gpsError != "" ? gpsError : locatedOnce ? "Device GPS" : "Waiting for device GPS") : choice == 0 ? "Paused" : choice == 1 ? "Preview · Ferry Building" : choice == 2 ? "Preview · Coit Tower" : "Preview · Union Square") testId="source"
+                          if locatedOnce or choice > 0
+                            text `${lat}, ${lon}` testId="coordinates" font-size="0.875rem" color="-exact-secondary-label"
+                          button press=useGps disabled=pending(fix) testId="gps"
+                            text "Use device location"
+                          button press=move disabled=pending(report) testId="move"
+                            text "Move to next landmark"
+                          if gps or choice > 0
+                            button press=pause buttonStyle="plain" testId="pause"
+                              text "Pause broadcast"
+                          text "Visible to enrolled Pindrop accounts. Your dot expires about 20 seconds after broadcasting stops." font-size="0.8125rem" color="-exact-secondary-label"
+                          if status != "" or room.message != ""
+                            text (status != "" ? status : room.message) role="alert"
+      row role="tablist" testId="tabs"
+        for t in nav.tabs key=t.name
+          button role="tab" aria-controls=`panel-${t.name}` aria-selected=(nav.tab == t.name) press=selectTab(t.name) testId=`tab-${t.name}`
+            image (t.name == "map" ? "symbol:location" : "symbol:settings")
+            text (t.name == "map" ? "Map" : "Settings")

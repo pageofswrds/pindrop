@@ -6,13 +6,13 @@
 -- snapback4 guide security
 
 -- Candidate from pindropMembers read rule; AUTHOR MUST CONFIRM.
-invariant pindropMembers.read only .account = viewer or viewer = 'service:atproto-auth'
+invariant pindropMembers.read only .account = viewer or viewer = 'service:pindrop-admin'
 -- Candidate from pindropMembers insert rule; AUTHOR MUST CONFIRM.
-invariant pindropMembers.insert only viewer = 'service:atproto-auth'
+invariant pindropMembers.insert only viewer = 'service:pindrop-admin'
 -- Candidate from pindropMembers update rule; AUTHOR MUST CONFIRM.
-invariant pindropMembers.update only viewer = 'service:atproto-auth'
+invariant pindropMembers.update only viewer = 'service:pindrop-admin'
 -- Candidate from pindropMembers delete rule; AUTHOR MUST CONFIRM.
-invariant pindropMembers.delete only viewer = 'service:atproto-auth'
+invariant pindropMembers.delete only viewer = 'service:pindrop-admin'
 -- Candidate from pindropPositions insert rule; AUTHOR MUST CONFIRM.
 invariant pindropPositions.insert only .owner = viewer and exists pindropMembers[viewer]
 -- Candidate from pindropPositions delete rule; AUTHOR MUST CONFIRM.

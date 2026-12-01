@@ -1,2 +1,2 @@
--- Local development only. On Jera install only pindrop.q.
-use personas alice, bob, casey, outsider
+-- Loopback development only.
+use personas tycho, kepler, ariadne, outsider

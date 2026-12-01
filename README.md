@@ -1,10 +1,10 @@
 # Pindrop
 
-Pindrop puts active demo devices on one zoomable map. Open another device and its marker appears. **Move me** cycles through three San Francisco landmarks. **Use device location** follows the operating system’s location feed, including GPS changes made by Expo Simulators. A marker expires about 20 seconds after the device stops reporting.
+Pindrop shows the current locations of enrolled devices on one zoomable map. A blue dot with a white ring and a soft pulse marks each location. Tap a dot to see the account handle. Open **Settings** to sign in, switch between device GPS and three San Francisco landmarks, inspect coordinates, or pause sharing. A dot expires about 20 seconds after the last update.
 
-[Watch the three-device walkthrough](media/pindrop.mp4). This accelerated recording uses three independent browser sessions, synthetic identities and simulated GPS. The map below shows the view from Alice’s session.
+[Watch the three-device walkthrough](media/pindrop.mp4). The recording uses independent browser sessions, local test identities, and simulated GPS. The screenshot shows Tycho’s view after selecting Ariadne.
 
-<img src="media/pindrop.png" width="300" alt="Alice, Bob and Casey active at distinct points in San Francisco">
+<img src="media/pindrop.png" width="300" alt="Three blue location dots over San Francisco, with Ariadne’s handle visible and Map and Settings tabs below">
 
 ## Run your own demo
 
@@ -33,30 +33,34 @@ bunx --no-install snapback4 seed fixtures/room.json --port 4418
 bun exact.mjs web --port 4328
 ```
 
-Open http://127.0.0.1:4328 in separate browser profiles or isolated contexts. Choose Alice, Bob and Casey on different clients. Each starts at a different landmark. Click **Move me** in one window and watch its labeled pin on another. To test GPS on a browser, set a synthetic location in its developer tools first. The room shares the coordinates it receives with enrolled participants.
+Open http://127.0.0.1:4328 in separate browser profiles. In **Settings**, sign in locally as `tycho`, `kepler`, or `ariadne`, one per client. Each starts at a different preview landmark. Choose **Move to next landmark** on one client and watch its dot move on another. To demonstrate GPS in a browser, supply synthetic coordinates in developer tools before selecting **Use device location**.
 
 With both local services running, `node scripts/check-room.mjs` runs the three-client walkthrough and checks GPS updates and expiry. Set `CHROME_PATH` to a compatible Chromium executable if Playwright’s default browser is unavailable. Use a fresh local backend seeded with the three fixtures, and close other sessions using those identities.
 
 ## Run on Jera with ATProto accounts
 
+Pindrop owns its schema namespace, membership table, temporary position table and enrollment service identity. The app reads its display handle from the private membership record. Coordinates are shared only with enrolled members and are never posted to ATProto. Removing a member immediately hides their dot from peers and denies subsequent room access. Jera and Pindrop still share a Snapback process, store and DID-bound account sessions. A session issued through the shared gateway carries the account’s existing Jera permissions. A separate Snapback instance and session issuer would provide a stronger boundary.
+
+The intended hosted roster is `tycho.jera.ink`, `kepler.jera.ink`, and `ariadne.jera.ink`. Resolve each handle to its current DID when enrolling it. The local fixtures use independent development principals.
+
 Jera hosts the verified OAuth flow. Pindrop uses the signed-in account’s DID as its Snapback principal. The operator enrolls each participating DID with a display label, typically its handle. One DID represents one marker. Use a different account on each simulator. The app sends coordinates to the demo room and requests the basic ATProto sign-in scope.
 
 1. Add **only** [pindrop.q](snapback/pindrop.q) under that filename to the shared server’s schema set. Keep Jera’s existing schema. The filename determines the operation namespace. Compile and stage the combined release using the server’s backup and release process. The standalone local persona schema and seed belong on the loopback demo only.
-2. Add `dev.pindrop.demo:/oauth` to the gateway’s existing `JERA_AUTH_CALLBACKS`. Preserve existing callbacks. From the trusted server, enroll each agent with the `pindrop.pindropEnroll` mutation as the service principal, passing its verified DID as `account` and its display handle as `label`. The service credential stays on the server.
+2. Add `dev.pindrop.demo:/oauth` to the gateway’s existing `JERA_AUTH_CALLBACKS`. Preserve existing callbacks. From the trusted server, enroll each agent with the `pindrop.pindropEnroll` mutation as `service:pindrop-admin`, passing its verified DID as `account` and its display handle as `label`. Use `pindrop.pindropRemove` with the same service and account DID to end access. The service credential stays on the server.
 3. Build for the iOS Simulator on a Mac with Xcode 27.1+ and Exact’s iOS prerequisites. Use the Jera backend at build time:
 
    ```sh
    EXACT_BACKEND_ORIGIN=https://snapback.jera.ink bun exact.mjs ios
    ```
 
-4. Install the resulting simulator app in each Expo session. Sign in with the corresponding ATProto account and allow foreground location access. Set a different location per session. For example:
+4. Install the resulting simulator app in each Expo session. In **Settings**, sign in with the corresponding ATProto account, select **Use device location**, and allow foreground location access. Return to **Map**. Set a different location per session. For example:
 
    ```sh
-   eas simulator:control location.set 37.7955 -122.3937 --id "$ALICE_SESSION"
-   eas simulator:control location.set 37.8024 -122.4058 --id "$BOB_SESSION"
+   eas simulator:control location.set 37.7955 -122.3937 --id "$TYCHO_SESSION"
+   eas simulator:control location.set 37.8024 -122.4058 --id "$KEPLER_SESSION"
    ```
 
-   If an instance has been moved with **Move me**, select **Use device location** to resume GPS. Watch its marker from the other instance while changing that session’s coordinates. Parallel hosted sessions require available account concurrency. [Expo session setup](https://docs.expo.dev/eas/simulators/how-to/start-a-session/) · [Expo location controls](https://docs.expo.dev/eas/simulators/how-to/control-with-eas-cli/)
+   If an instance has been moved with **Move to next landmark**, select **Use device location** to resume GPS. Watch its marker from the other instance while changing that session’s coordinates. Parallel hosted sessions require available account concurrency. [Expo session setup](https://docs.expo.dev/eas/simulators/how-to/start-a-session/) · [Expo location controls](https://docs.expo.dev/eas/simulators/how-to/control-with-eas-cli/)
 
 ## Verification
 

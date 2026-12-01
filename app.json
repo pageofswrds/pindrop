@@ -29,9 +29,22 @@
     "@exact/maps": {
       "web": {
         "tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        "attribution": "© OpenStreetMap contributors",
+        "attribution": "\u00a9 OpenStreetMap contributors",
         "maxZoom": 19
       }
     }
+  },
+  "modules": [
+    {
+      "tag": "pindrop-map",
+      "hosts": [
+        "ios"
+      ]
+    }
+  ],
+  "hatches": {
+    "pindrop-style": [
+      "web"
+    ]
   }
 }
