@@ -1,6 +1,6 @@
 # Pindrop
 
-Pindrop shows the current locations of enrolled devices on one zoomable map. A blue dot with a white ring and a soft pulse marks each location. Tap a dot to see the account handle. Open **Settings** to sign in, enable device location, inspect coordinates, or pause sharing. A dot expires about 20 seconds after the last update.
+Pindrop opens on the Seattle area. Enable **Use device location** in Settings and the map centers on your device as soon as it gets a fix. A blue dot with a white ring and a soft pulse marks each broadcasting device. Tap a dot to see the account handle. Settings also shows your coordinates and lets you pause sharing. A dot expires about 20 seconds after the last update.
 
 [Watch the three-device walkthrough](media/pindrop.mp4). The recording uses independent browser sessions, local test identities, and simulated GPS. The screenshot shows Tycho’s view after selecting Ariadne.
 

@@ -31,6 +31,7 @@ component Pindrop
   state lat = 0
   state lon = 0
   state locatedOnce = false
+  state hasCameraFix = false
   state accountRevision = 0
   resource page = exactPage() as shape Platform
   resource session = sessionInfo(accountRevision) as shape Session
@@ -38,9 +39,9 @@ component Pindrop
   mutation entry as shape Outcome refreshes session
   mutation report as shape Outcome
   mutation fix as shape GeolocationPosition then received
-  derive hasCentre = locatedOnce or room.dots.length > 0
-  derive centreLat = locatedOnce ? lat : match room.dots.at(0) { case some(d) => d.lat, case none => 0 }
-  derive centreLon = locatedOnce ? lon : match room.dots.at(0) { case some(d) => d.lon, case none => 0 }
+  // Seattle is the opening camera position. Only received device fixes are published.
+  derive centreLat = hasCameraFix ? lat : 47.6062
+  derive centreLon = hasCameraFix ? lon : -122.3321
   derive markers = room.dots.map(d => MapMarker(id=d.id, latitude=d.lat, longitude=d.lon, title=some(d.title)))
   derive status = match report { case some(r) => r.message, case none => "" }
   derive signError = match entry { case some(r) => r.message, case none => "" }
@@ -58,6 +59,7 @@ component Pindrop
     locatedOnce = false
   action leave
     pause()
+    hasCameraFix = false
     send entry = leaveRoom()
   action useGps
     gps = true
@@ -70,6 +72,7 @@ component Pindrop
           lat = p.coords.latitude
           lon = p.coords.longitude
           locatedOnce = true
+          hasCameraFix = true
           send report = publishDot(session.actor, p.coords.latitude, p.coords.longitude)
         case none
           locatedOnce = false
@@ -88,9 +91,9 @@ component Pindrop
               column navigationKey=`${e.id}` position="absolute" inset=0
                 if e.name == "map"
                   if page.platform == "ios"
-                    pindrop-map flex=1 width="100%" latitude=centreLat longitude=centreLon focused=hasCentre points=room.payload aria-label="Current locations"
+                    pindrop-map flex=1 width="100%" latitude=centreLat longitude=centreLon focused=hasCameraFix points=room.payload aria-label="Current locations"
                   else
-                    exact-map testId="map" flex=1 min-height=0 width="100%" latitude=centreLat longitude=centreLon zoomLevel=(hasCentre ? 13 : 1) markers=markers aria-label="Current locations"
+                    exact-map testId="map" flex=1 min-height=0 width="100%" latitude=centreLat longitude=centreLon zoomLevel=(hasCameraFix ? 13 : 11) markers=markers aria-label="Current locations"
                   column position="absolute" top="calc(16px + var(--exact-safe-area-inset-top))" left=16 align-items="flex-start"
                     row id="map-heading" gap=10 align-items="center" padding=12 border-radius=18 background-color="-exact-background"
                       text "Pindrop" role="heading" aria-level=1 font-size="1.25rem" font-weight=700
