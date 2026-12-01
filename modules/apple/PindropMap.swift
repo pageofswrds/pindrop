@@ -89,10 +89,12 @@ private final class PindropMap: ExactNativeInstance {
     override func setProps(_ props: [String: String]) throws { apply(props) }
 
     private func apply(_ props: [String: String]) {
-        if previous["latitude"] != props["latitude"] || previous["longitude"] != props["longitude"],
+        if previous["focused"] != props["focused"] || previous["latitude"] != props["latitude"] || previous["longitude"] != props["longitude"],
            let lat = Double(props["latitude"] ?? ""), let lon = Double(props["longitude"] ?? "") {
             let coordinate = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-            if previous.isEmpty {
+            if props["focused"] != "true" {
+                map.setVisibleMapRect(.world, animated: false)
+            } else if previous["focused"] != "true" {
                 map.setRegion(MKCoordinateRegion(center: coordinate, latitudinalMeters: 3900, longitudinalMeters: 3200), animated: false)
             } else {
                 map.setCenter(coordinate, animated: true)

@@ -107,11 +107,11 @@ const sources: Sources = {
       return {payload:JSON.stringify(positions),dots:positions.map(p => ({id:p.owner,title:p.label,lat:p.latitudeE6/1e6,lon:p.longitudeE6/1e6})),message:''};
     } catch (error) { return {dots:[],payload:'[]',message:message(error)}; }
   },
-  publishDot: async ([actor,lat,lon,gps], store) => {
+  publishDot: async ([actor,lat,lon], store) => {
     const login = current(store);
     if (!login || actor !== login.principal) return {actor:'',message:'Join the room first.'};
     try {
-      await call('/m/pindrop.pindropReport', {id:random(),args:{latitudeE6:Math.round(lat*1e6),longitudeE6:Math.round(lon*1e6),origin:gps?'device':'preview'}},login);
+      await call('/m/pindrop.pindropReport', {id:random(),args:{latitudeE6:Math.round(lat*1e6),longitudeE6:Math.round(lon*1e6),origin:'device'}},login);
       return {actor,message:''};
     } catch (error) { return {actor,message:message(error)}; }
   }

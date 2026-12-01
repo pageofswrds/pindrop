@@ -1,6 +1,6 @@
 # Pindrop
 
-Pindrop shows the current locations of enrolled devices on one zoomable map. A blue dot with a white ring and a soft pulse marks each location. Tap a dot to see the account handle. Open **Settings** to sign in, switch between device GPS and three San Francisco landmarks, inspect coordinates, or pause sharing. A dot expires about 20 seconds after the last update.
+Pindrop shows the current locations of enrolled devices on one zoomable map. A blue dot with a white ring and a soft pulse marks each location. Tap a dot to see the account handle. Open **Settings** to sign in, enable device location, inspect coordinates, or pause sharing. A dot expires about 20 seconds after the last update.
 
 [Watch the three-device walkthrough](media/pindrop.mp4). The recording uses independent browser sessions, local test identities, and simulated GPS. The screenshot shows Tycho’s view after selecting Ariadne.
 
@@ -33,7 +33,7 @@ bunx --no-install snapback4 seed fixtures/room.json --port 4418
 bun exact.mjs web --port 4328
 ```
 
-Open http://127.0.0.1:4328 in separate browser profiles. In **Settings**, sign in locally as `tycho`, `kepler`, or `ariadne`, one per client. Each starts at a different preview landmark. Choose **Move to next landmark** on one client and watch its dot move on another. To demonstrate GPS in a browser, supply synthetic coordinates in developer tools before selecting **Use device location**.
+Open http://127.0.0.1:4328 in separate browser profiles. In **Settings**, sign in locally as `tycho`, `kepler`, or `ariadne`, one per client. Select **Use device location** and allow location access. Each device appears once its operating system supplies a fix. For a browser rehearsal, set a different geolocation override in each browser’s developer tools. Change one override while the clients are open to see that dot move on the other maps.
 
 With both local services running, `node scripts/check-room.mjs` runs the three-client walkthrough and checks GPS updates and expiry. Set `CHROME_PATH` to a compatible Chromium executable if Playwright’s default browser is unavailable. Use a fresh local backend seeded with the three fixtures, and close other sessions using those identities.
 
@@ -60,7 +60,7 @@ Jera hosts the verified OAuth flow. Pindrop uses the signed-in account’s DID a
    eas simulator:control location.set 37.8024 -122.4058 --id "$KEPLER_SESSION"
    ```
 
-   If an instance has been moved with **Move to next landmark**, select **Use device location** to resume GPS. Watch its marker from the other instance while changing that session’s coordinates. Parallel hosted sessions require available account concurrency. [Expo session setup](https://docs.expo.dev/eas/simulators/how-to/start-a-session/) · [Expo location controls](https://docs.expo.dev/eas/simulators/how-to/control-with-eas-cli/)
+   Run the command again with new coordinates for the same session and watch its dot move on the other devices. Parallel hosted sessions require available account concurrency. [Expo session setup](https://docs.expo.dev/eas/simulators/how-to/start-a-session/) · [Expo location controls](https://docs.expo.dev/eas/simulators/how-to/control-with-eas-cli/)
 
 ## Verification
 

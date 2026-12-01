@@ -15,12 +15,12 @@
         "rewrite": "sync pindropMembers to its read-rule audience, or read a compact synced projection"
       },
       {
-        "site": "pindrop.q:42:10 (pindropPositions first 24 by .id)",
+        "site": "pindrop.q:42:10 (pindropPositions where .origin = 'device' first 24 by .id)",
         "table": "pindropPositions",
-        "index": "byId",
+        "index": "$intent:byOrigin:0a3c0e223fafb9f1",
         "kind": "scan",
         "class": "server",
-        "reason": "scan pindropPositions by byId: online only; selected byId (); result: page; explicit by",
+        "reason": "scan pindropPositions by $intent:byOrigin:0a3c0e223fafb9f1: online only; selected $intent:byOrigin:0a3c0e223fafb9f1 (origin = 'device'); result: page; synthesized; explicit by; read: pindropPositions[origin = 'device'] first 24 by .id",
         "rewrite": "sync pindropPositions to its read-rule audience, or read a compact synced projection"
       }
     ],

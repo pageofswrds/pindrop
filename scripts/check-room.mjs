@@ -21,32 +21,46 @@ async function waitFor(check, description, timeout = 15000) {
   }
   throw new Error(description);
 }
-async function join(name, record = false) {
+async function join(name, location, record = false) {
   const context = await browser.newContext({viewport:{width:412,height:750},permissions:['geolocation'],
-    geolocation:{latitude:37.791,longitude:-122.401}, ...(record && process.env.RECORD_DIR ? {recordVideo:{dir:process.env.RECORD_DIR,size:{width:412,height:750}}} : {})});
+    ...(record && process.env.RECORD_DIR ? {recordVideo:{dir:process.env.RECORD_DIR,size:{width:412,height:750}}} : {})});
+  await context.setGeolocation(location);
   const page = await context.newPage();
   await page.goto(url);
   await page.getByRole('tab', {name:'Settings'}).click();
   await page.getByRole('textbox', {name:'ATProto handle'}).fill(name);
   await page.getByRole('button', {name:'Sign in',exact:true}).click();
-  await page.getByRole('button', {name:'@'+name,exact:true}).waitFor();
+  await page.getByText('@'+name, {exact:true}).waitFor();
+  assert.ok(!(await positions()).some(p => p.label === '@'+name), 'Sign-in must not publish a location');
+  await page.getByRole('button', {name:'Use device location'}).click();
+  if (location) {
+    await waitFor(() => hasFix(name, location), 'First device fix missing for '+name);
+    await page.getByRole('tab', {name:'Map',exact:true}).click();
+  }
   return {context,page};
 }
+async function hasFix(name, {latitude, longitude}) {
+  return (await positions()).some(p => p.label === '@'+name && p.origin === 'device'
+    && p.latitudeE6 === Math.round(latitude*1e6) && p.longitudeE6 === Math.round(longitude*1e6));
+}
 try {
-  const tycho = await join('tycho.jera.ink', true);
-  const kepler = await join('kepler.jera.ink');
+  const tycho = await join('tycho.jera.ink', {latitude:37.7955, longitude:-122.3937}, true);
+  const kepler = await join('kepler.jera.ink', {latitude:37.8024, longitude:-122.4058});
   await tycho.page.getByText('2 live',{exact:true}).waitFor();
-  const ariadne = await join('ariadne.jera.ink');
+  const ariadne = await join('ariadne.jera.ink', null);
+  await ariadne.page.waitForTimeout(3500);
+  assert.equal((await positions()).length, 2, 'An unavailable device fix must not create a dot');
+  const first = {latitude:37.791,longitude:-122.401};
+  await ariadne.context.setGeolocation(first);
+  await waitFor(() => hasFix('ariadne.jera.ink', first), 'First external GPS change was not published');
   await tycho.page.getByText('3 live',{exact:true}).waitFor();
-  await tycho.page.getByRole('button',{name:'@ariadne.jera.ink'}).click();
-  await ariadne.page.getByRole('tab',{name:'Settings'}).click();
-  await ariadne.page.getByRole('button',{name:'Move to next landmark'}).click();
-  await waitFor(async () => (await positions()).some(p => p.label === '@ariadne.jera.ink' && p.latitudeE6 === 37795500), 'Ariadne did not move');
-  await ariadne.page.getByRole('button',{name:'Use device location'}).click();
-  await waitFor(async () => (await positions()).some(p => p.label === '@ariadne.jera.ink' && p.origin === 'device' && p.latitudeE6 === 37791000), 'GPS fix was not published');
-  await ariadne.context.setGeolocation({latitude:37.808,longitude:-122.41});
-  await waitFor(async () => (await positions()).some(p => p.label === '@ariadne.jera.ink' && p.latitudeE6 === 37808000), 'Second GPS fix was not published');
-  await tycho.page.waitForTimeout(3500);
+  const dot = tycho.page.getByRole('button',{name:'@ariadne.jera.ink',exact:true});
+  await dot.click();
+  const firstTop = await dot.evaluate(el => el.style.top);
+  const second = {latitude:37.808,longitude:-122.41};
+  await ariadne.context.setGeolocation(second);
+  await waitFor(() => hasFix('ariadne.jera.ink', second), 'Second external GPS change was not published');
+  await waitFor(async () => await dot.evaluate(el => el.style.top) !== firstTop, 'Peer map did not move the dot');
   if (process.env.PINDROP_SCREENSHOT) await tycho.page.screenshot({path:process.env.PINDROP_SCREENSHOT});
   await ariadne.page.getByRole('button',{name:'Pause broadcast'}).click();
   await ariadne.page.getByText('Paused',{exact:true}).waitFor();
@@ -56,5 +70,5 @@ try {
   await ariadne.context.close();
   await kepler.context.close();
   await tycho.context.close();
-  console.log('Passed: three participants, independent move, two device fixes and expiry.');
+  console.log('Passed: three GPS-only clients, no dot before a fix, external movement and expiry.');
 } finally { await browser.close(); }

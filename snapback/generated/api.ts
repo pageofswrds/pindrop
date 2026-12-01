@@ -48,8 +48,8 @@ export type Ops = {
     pindropIdentity: Query<Record<string, never>, { account: string; label: string; pending?: boolean; retained?: boolean }> & { available(release: ReleaseSnapshot): boolean };
     /** Arguments: Record<string, never>. Result: { label: string; latitudeE6: number; longitudeE6: number; origin: "device" | "preview"; owner: string; pending?: boolean; retained?: boolean }[]. runs: server. Horizon sites: none. Require codes: NOT_IN_ROOM. Read.cut: meter | words | null, beside complete. Unwrap with isReady(read) && read.data, or matchRead(read, handlers) from snapback4/contract (also snapback4/react). React: useQuery (usePage needs c: cursor ?). */
     pindropDevices: Query<Record<string, never>, { label: string; latitudeE6: number; longitudeE6: number; origin: "device" | "preview"; owner: string; pending?: boolean; retained?: boolean }[]> & { available(release: ReleaseSnapshot): boolean };
-    /** Arguments: { latitudeE6: number; longitudeE6: number; origin: "device" | "preview" }. Result: null. runs: server. Horizon sites: none. Require codes: NOT_IN_ROOM. Bounds: latitudeE6: int -90000000..90000000; longitudeE6: int -180000000..180000000. */
-    pindropReport: Ephemeral<{ latitudeE6: number; longitudeE6: number; origin: "device" | "preview" }, null> & { available(release: ReleaseSnapshot): boolean };
+    /** Arguments: { latitudeE6: number; longitudeE6: number; origin: "device" }. Result: null. runs: server. Horizon sites: none. Require codes: NOT_IN_ROOM. Bounds: latitudeE6: int -90000000..90000000; longitudeE6: int -180000000..180000000. */
+    pindropReport: Ephemeral<{ latitudeE6: number; longitudeE6: number; origin: "device" }, null> & { available(release: ReleaseSnapshot): boolean };
   };
 };
 
@@ -59,6 +59,6 @@ export const api: Ops = {
     pindropRemove: { kind: "mutation", name: "pindrop.pindropRemove", predicts: "never", available: (release) => operationAvailable(release, "pindrop.pindropRemove", "mutation", JSON.parse("{\"account\":\"Principal\"}")) },
     pindropIdentity: { kind: "query", name: "pindrop.pindropIdentity", runs: "server", available: (release) => operationAvailable(release, "pindrop.pindropIdentity", "query", JSON.parse("{}")) },
     pindropDevices: { kind: "query", name: "pindrop.pindropDevices", runs: "server", ephemeralReads: ["pindropPositions"], available: (release) => operationAvailable(release, "pindrop.pindropDevices", "query", JSON.parse("{}")) },
-    pindropReport: { kind: "mutation", name: "pindrop.pindropReport", runs: "server", predicts: "never", ephemeral: true, renewMs: 5000, available: (release) => operationAvailable(release, "pindrop.pindropReport", "mutation", JSON.parse("{\"latitudeE6\":{\"IntRange\":{\"min\":-90000000,\"max\":90000000}},\"longitudeE6\":{\"IntRange\":{\"min\":-180000000,\"max\":180000000}},\"origin\":{\"Enum\":{\"variants\":[\"device\",\"preview\"]}}}")) },
+    pindropReport: { kind: "mutation", name: "pindrop.pindropReport", runs: "server", predicts: "never", ephemeral: true, renewMs: 5000, available: (release) => operationAvailable(release, "pindrop.pindropReport", "mutation", JSON.parse("{\"latitudeE6\":{\"IntRange\":{\"min\":-90000000,\"max\":90000000}},\"longitudeE6\":{\"IntRange\":{\"min\":-180000000,\"max\":180000000}},\"origin\":{\"Enum\":{\"variants\":[\"device\"]}}}")) },
   },
 };

@@ -27,18 +27,20 @@ shape Room
 component Pindrop
   state revision = 0
   state handle = ""
-  state choice = 0
   state gps = false
-  state lat = 37.7955
-  state lon = -122.3937
+  state lat = 0
+  state lon = 0
   state locatedOnce = false
   state accountRevision = 0
   resource page = exactPage() as shape Platform
   resource session = sessionInfo(accountRevision) as shape Session
   resource room = roomView(session.actor, revision) as shape Room
-  mutation entry as shape Outcome refreshes session then entered
+  mutation entry as shape Outcome refreshes session
   mutation report as shape Outcome
   mutation fix as shape GeolocationPosition then received
+  derive hasCentre = locatedOnce or room.dots.length > 0
+  derive centreLat = locatedOnce ? lat : match room.dots.at(0) { case some(d) => d.lat, case none => 0 }
+  derive centreLon = locatedOnce ? lon : match room.dots.at(0) { case some(d) => d.lon, case none => 0 }
   derive markers = room.dots.map(d => MapMarker(id=d.id, latitude=d.lat, longitude=d.lon, title=some(d.title)))
   derive status = match report { case some(r) => r.message, case none => "" }
   derive signError = match entry { case some(r) => r.message, case none => "" }
@@ -51,60 +53,30 @@ component Pindrop
     handle = value
   action join(name: string)
     send entry = joinRoom(name)
-  action entered
-    accountRevision = accountRevision + 1
-    match entry
-      case some(result)
-        if result.actor != "" and result.message == ""
-          if session.localDemo
-            place(result.actor, result.actor == "tycho" ? 1 : result.actor == "kepler" ? 2 : 3)
-            selectTab("map")
-      case none
-        gps = false
   action pause
     gps = false
     locatedOnce = false
-    choice = 0
   action leave
-    gps = false
-    locatedOnce = false
-    choice = 0
+    pause()
     send entry = leaveRoom()
-  action updatePin
-    if session.actor != "" and not pending(report) and (locatedOnce or choice > 0)
-      send report = publishDot(session.actor, lat, lon, gps)
-  action move
-    place(session.actor, choice % 3 + 1)
-  action place(actor: string, next: number)
-    let latitude = next == 1 ? 37.7955 : next == 2 ? 37.8024 : 37.788
-    let longitude = next == 1 ? -122.3937 : next == 2 ? -122.4058 : -122.4075
-    gps = false
-    locatedOnce = false
-    choice = next
-    lat = latitude
-    lon = longitude
-    send report = publishDot(actor, latitude, longitude, false)
   action useGps
     gps = true
-    choice = 0
     locatedOnce = false
     send fix = getCurrentPosition(enableHighAccuracy=true, maximumAge=0, timeout=7000)
   action received
-    if gps
+    if gps and session.actor != ""
       match fix
         case some(p)
           lat = p.coords.latitude
           lon = p.coords.longitude
           locatedOnce = true
-          send report = publishDot(session.actor, p.coords.latitude, p.coords.longitude, true)
+          send report = publishDot(session.actor, p.coords.latitude, p.coords.longitude)
         case none
           locatedOnce = false
   action tick
     revision = revision + 1
     if gps and not pending(fix)
       send fix = getCurrentPosition(enableHighAccuracy=true, maximumAge=0, timeout=7000)
-    if not gps
-      updatePin()
   task polling when session.actor != ""
     every(3000, tick)
   view
@@ -116,9 +88,9 @@ component Pindrop
               column navigationKey=`${e.id}` position="absolute" inset=0
                 if e.name == "map"
                   if page.platform == "ios"
-                    pindrop-map flex=1 width="100%" latitude=lat longitude=lon points=room.payload aria-label="Current locations"
+                    pindrop-map flex=1 width="100%" latitude=centreLat longitude=centreLon focused=hasCentre points=room.payload aria-label="Current locations"
                   else
-                    exact-map testId="map" flex=1 min-height=0 width="100%" latitude=lat longitude=lon zoomLevel=13 markers=markers aria-label="Current locations"
+                    exact-map testId="map" flex=1 min-height=0 width="100%" latitude=centreLat longitude=centreLon zoomLevel=(hasCentre ? 13 : 1) markers=markers aria-label="Current locations"
                   column position="absolute" top="calc(16px + var(--exact-safe-area-inset-top))" left=16 align-items="flex-start"
                     row id="map-heading" gap=10 align-items="center" padding=12 border-radius=18 background-color="-exact-background"
                       text "Pindrop" role="heading" aria-level=1 font-size="1.25rem" font-weight=700
@@ -152,16 +124,15 @@ component Pindrop
                       if session.actor != ""
                         column gap=12
                           text "Location broadcast" role="heading" aria-level=2 font-size="1.0625rem" font-weight=600
-                          text (gps ? (gpsError != "" ? gpsError : locatedOnce ? "Device GPS" : "Waiting for device GPS") : choice == 0 ? "Paused" : choice == 1 ? "Preview · Ferry Building" : choice == 2 ? "Preview · Coit Tower" : "Preview · Union Square") testId="source"
-                          if locatedOnce or choice > 0
+                          text (gps ? (gpsError != "" ? gpsError : locatedOnce ? "Device GPS" : "Waiting for device GPS") : "Paused") testId="source"
+                          if locatedOnce
                             text `${lat}, ${lon}` testId="coordinates" font-size="0.875rem" color="-exact-secondary-label"
-                          button press=useGps disabled=pending(fix) testId="gps"
-                            text "Use device location"
-                          button press=move disabled=pending(report) testId="move"
-                            text "Move to next landmark"
-                          if gps or choice > 0
+                          if gps
                             button press=pause buttonStyle="plain" testId="pause"
                               text "Pause broadcast"
+                          else
+                            button press=useGps disabled=pending(fix) testId="gps"
+                              text "Use device location"
                           text "Visible to enrolled Pindrop accounts. Your dot expires about 20 seconds after broadcasting stops." font-size="0.8125rem" color="-exact-secondary-label"
                           if status != "" or room.message != ""
                             text (status != "" ? status : room.message) role="alert"
